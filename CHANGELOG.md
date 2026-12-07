@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.4](https://github.com/Second-Dawn-Lab/snipmunk/compare/v0.1.3...v0.1.4) (2026-12-07)
+
+
+### Features
+
+* optionally hide the window after copying, and copy with Ctrl+C ([#7](https://github.com/Second-Dawn-Lab/snipmunk/issues/7)) ([542ac67](https://github.com/Second-Dawn-Lab/snipmunk/commit/542ac67af79e7c952bd548708e5f00c41a630618))
+* put the main window away to the tray with Esc ([#6](https://github.com/Second-Dawn-Lab/snipmunk/issues/6)) ([8471faa](https://github.com/Second-Dawn-Lab/snipmunk/commit/8471faaed9873521354a6d9df2fae17bfcc40080))
+
+
+### Bug Fixes
+
+* keep the app responsive when starting a recording ([51cc627](https://github.com/Second-Dawn-Lab/snipmunk/commit/51cc62725538238b84452f58a3c63eed59241d1e))
+* leave Ctrl+C alone while any menu or popover is open ([#10](https://github.com/Second-Dawn-Lab/snipmunk/issues/10)) ([640f7f2](https://github.com/Second-Dawn-Lab/snipmunk/commit/640f7f22c59309cd90f50b562203edcf25788578))
+
 ## [0.1.3](https://github.com/Second-Dawn-Lab/snipmunk/compare/v0.1.2...v0.1.3) (2026-12-03)
 
 
