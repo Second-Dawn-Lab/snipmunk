@@ -524,13 +524,14 @@ export function MainWindow() {
         applyChange(selectEvery(view.sel, shownIds, currentId));
         return;
       }
-      // Ctrl+C copies the selection or the capture on show, like the Copy button (selected text and open dialogs come first).
+      // Ctrl+C copies the selection or the capture on show, like the Copy button (selected text and anything floating above the
+      // window, a dialog, a menu or a popover, come first).
       if (isCopyKey(e)) {
         const copyable = copiesCaptures({
           kind: settingsRef.current.captureKind,
           inTextLayer: !!target?.closest(".ocrlayer"),
           selectedText: window.getSelection()?.toString() ?? "",
-          overlayOpen: menu !== null || document.querySelector('[role="dialog"]') !== null,
+          overlayOpen: menu !== null || overlayOpen(),
         });
         const targets = copyable ? printTargetsRef.current() : [];
         if (targets.length > 0) {

@@ -1,5 +1,6 @@
 // Ctrl+C in the screenshot list copies the selection, or the capture on show, like the Copy button. Text comes first: typing,
-// selected text (the OCR text layer, a message) and open dialogs or menus keep the browser's own copy. And what follows a copy.
+// selected text (the OCR text layer, a message) and open dialogs, menus or popovers keep the browser's own copy. And what follows a
+// copy.
 import type { Settings } from "../settings/defaults";
 
 export interface CopyKey {
@@ -24,7 +25,7 @@ export interface CopyContext {
   inTextLayer: boolean;
   /** The text selected on the page, if any. */
   selectedText: string;
-  /** A dialog or a menu is open. */
+  /** A dialog, a menu or a popover is open. */
   overlayOpen: boolean;
 }
 

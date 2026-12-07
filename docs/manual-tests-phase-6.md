@@ -62,7 +62,7 @@ General: everything that leaves the app is rendered with the shared renderer (ma
 
 ### B2. Top bar Copy and card menu
 - [ ] The top bar Copy copies the capture shown in the preview (with its marks). The card menu **Copy** copies the card's selection in the chosen mode.
-- [ ] **Ctrl+C** in the list copies the selection, or the capture shown, in the chosen mode (like the bottom-bar Copy). Not in a text box (search, rename), not while a dialog or menu is open, and in **Text actions** it copies the selected text, not the picture. Nothing in the recording or guide mode.
+- [ ] **Ctrl+C** in the list copies the selection, or the capture shown, in the chosen mode (like the bottom-bar Copy). Not in a text box (search, rename), not while a dialog, menu or popover is open (also the File menu, the ⋯ menu and a group tab's menu), and in **Text actions** it copies the selected text, not the picture. Nothing in the recording or guide mode.
 - [ ] **Hide Snipmunk after copying** (Settings → Screenshots, off by default): off, the window stays after Copy. On, the window goes to the tray after the bottom-bar Copy, the card menu Copy and Ctrl+C (also with "Close: quit" set; Snipmunk keeps running and the capture shortcut works). A "too large" Stack or Grid keeps the window and its question; **Copy separately** then hides it. Recordings and guides are not hidden.
 
 ### B3. Drag out
