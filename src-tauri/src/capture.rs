@@ -608,6 +608,10 @@ pub fn capture_overlay_info(
     let run = guard.as_ref().filter(|r| index < r.screens.len())?;
     let settings = state.settings.lock().unwrap();
     let recording = capture.recording.load(Ordering::SeqCst);
+    // Read once, each lock let go at once: a lock taken inside the expression below lives until its end, and the same lock
+    // taken a second time there never returned (the main thread froze when a recording's overlay opened).
+    let guide_mode = capture.guide_mode.lock().unwrap().clone();
+    let chosen = capture.guide_pick.lock().unwrap().countdown;
     let base = if cfg!(windows) {
         "http://snipmunk-cap.localhost"
     } else {
@@ -620,14 +624,12 @@ pub fn capture_overlay_info(
         focus: index == run.focus,
         mode: overlay_mode(
             recording,
-            capture.guide_mode.lock().unwrap().as_deref(),
+            guide_mode.as_deref(),
             &settings.rec_mode,
             &settings.capture_mode,
         ),
         delay: if recording {
-            let guide = capture.guide_mode.lock().unwrap().is_some();
-            let chosen = capture.guide_pick.lock().unwrap().countdown;
-            overlay_countdown(guide, chosen, settings.rec_countdown)
+            overlay_countdown(guide_mode.is_some(), chosen, settings.rec_countdown)
         } else {
             settings.capture_delay
         },

@@ -820,6 +820,11 @@ pub mod win {
         first_picture_time(&open_reader(path).ok()?.reader)
     }
 
+    /// For the tests: how many pictures `decode` read from a file, one entry per run (a seek skips the ones before it).
+    #[cfg(test)]
+    pub static DECODED: std::sync::Mutex<Vec<(std::path::PathBuf, u64)>> =
+        std::sync::Mutex::new(Vec::new());
+
     /// Read the pictures of `path` on this thread and send them on; stops at the end, on an error, or when `cancel` is set.
     /// `seek_ticks` and the times sent count from the first picture: the cursor, the clicks, the sound and the webcam were
     /// recorded on that clock.
@@ -829,6 +834,8 @@ pub mod win {
         cancel: &AtomicBool,
         seek_ticks: i64,
     ) {
+        #[cfg(test)]
+        let read_count = std::cell::Cell::new(0u64);
         let run = || -> Result<(), String> {
             let _mf = Mf::start()?;
             let Opened {
@@ -879,6 +886,8 @@ pub mod win {
                 }
                 lap(7, &t_read);
                 let Some(sample) = sample else { continue };
+                #[cfg(test)]
+                read_count.set(read_count.get() + 1);
                 let ts = ts - *origin.get_or_insert(ts);
                 let t_alloc = std::time::Instant::now();
                 let mut top_down = vec![0u8; need];
@@ -970,7 +979,13 @@ pub mod win {
             }
             Ok(())
         };
-        match run() {
+        let result = run();
+        #[cfg(test)]
+        DECODED
+            .lock()
+            .unwrap()
+            .push((path.to_path_buf(), read_count.get()));
+        match result {
             Ok(()) => {
                 let _ = tx.send(Msg::End);
             }

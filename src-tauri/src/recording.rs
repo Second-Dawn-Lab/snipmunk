@@ -926,8 +926,39 @@ fn start_platform(
             }
         }
     };
-    let handle = win::start(&dir, fps, quality, target).map_err(|e| CmdError::new("capture", e))?;
+    let handle = start_in_time(&dir, fps, quality, target, START_TIMEOUT)
+        .map_err(|e| CmdError::new("capture", e))?;
     Ok(active_of(handle, dir, rel_dir, fps, quality))
+}
+
+/// How long the screen capture may take to start. Longer and the recording is given up with an error, instead of waiting for
+/// ever on a capture or an encoder that does not answer.
+#[cfg(windows)]
+const START_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
+
+/// Start the capture on a thread of its own and wait for it at most `timeout`. A capture that starts after that is stopped
+/// again and its folder removed (nobody waits for it any more).
+#[cfg(windows)]
+fn start_in_time(
+    dir: &Path,
+    fps: u32,
+    quality: &str,
+    target: win::Target,
+    timeout: std::time::Duration,
+) -> Result<win::Handle, String> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let (d, q) = (dir.to_path_buf(), quality.to_string());
+    std::thread::spawn(move || {
+        let started = win::start(&d, fps, &q, target);
+        if let Err(std::sync::mpsc::SendError(late)) = tx.send(started) {
+            if let Ok(handle) = late {
+                let _ = handle.stop();
+            }
+            let _ = std::fs::remove_dir_all(&d);
+        }
+    });
+    rx.recv_timeout(timeout)
+        .unwrap_or_else(|_| Err("the screen capture did not start in time".into()))
 }
 
 #[cfg(windows)]
@@ -3258,7 +3289,21 @@ mod render_tests {
             fx.click.kind = "off".into();
             fx.cursor.show = false;
         });
+        // How many pictures the exports read from this recording's video (not the time they took: that depends on the machine).
+        let read_here = || {
+            let mut decoded = crate::render::win::DECODED.lock().unwrap();
+            let n = decoded
+                .iter()
+                .filter(|(p, _)| p.starts_with(dir.path()))
+                .map(|(_, n)| *n)
+                .max()
+                .unwrap_or(0);
+            decoded.retain(|(p, _)| !p.starts_with(dir.path()));
+            n
+        };
+        read_here();
         let full = export(dir.path(), "full.mp4", &cancel).unwrap();
+        let read_full = read_here();
         set_effects(dir.path(), |fx| {
             fx.trim = crate::effects::Trim {
                 start_ms: 36000,
@@ -3266,8 +3311,9 @@ mod render_tests {
             };
         });
         let cut = export(dir.path(), "cut.mp4", &cancel).unwrap();
+        let read_cut = read_here();
         eprintln!(
-            "full {:.2} s, trimmed (2 s at 36 s) {:.2} s",
+            "full: {read_full} pictures read in {:.2} s; trimmed (2 s at 36 s): {read_cut} read in {:.2} s",
             full.seconds, cut.seconds
         );
         assert!(
@@ -3276,8 +3322,13 @@ mod render_tests {
             cut.frames
         );
         assert!(
-            cut.seconds < full.seconds * 0.5,
-            "a trimmed export is not slower than a full one"
+            read_full >= 1100,
+            "the full export read {read_full} pictures"
+        );
+        // A seek: the 1080 pictures before 36 s are not decoded (only those from the key picture before the trim start).
+        assert!(
+            read_cut > 0 && read_cut < 1080,
+            "the trimmed export read {read_cut} pictures: it decoded from the start instead of seeking"
         );
         // The first picture is the one of 36 s of the full export.
         let (cw, ch, first) = crate::render::win::read_frames(&cut.file, 1).unwrap();
