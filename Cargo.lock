@@ -4568,7 +4568,7 @@ dependencies = [
 
 [[package]]
 name = "snipmunk"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "anyhow",
  "arboard",
@@ -4600,7 +4600,7 @@ dependencies = [
 
 [[package]]
 name = "snipmunk-pixels"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "image",
 ]
