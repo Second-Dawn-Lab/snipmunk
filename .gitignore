@@ -8,6 +8,9 @@ target-*/
 # Scratch folders (test instances, generated test data)
 _scratch*/
 
+# Personal Claude rules (not shared)
+CLAUDE.local.md
+
 # Secrets, certificates and keys
 .env
 .env.*
