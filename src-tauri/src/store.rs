@@ -8,8 +8,11 @@
 //! * "Start with Windows" is the package's start-up task (declared in the manifest, off at first), not a registry entry.
 //! * The application id comes from the package; the program sets none.
 //! * No updater: the Store updates the app.
+//!
+//! This is also where the one answer to "where does Snipmunk keep its data?" is worked out for every way it runs: next to the
+//! exe (portable, see `portable.rs`), in the package, or in `%AppData%`.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 /// The task id in `msix/AppxManifest.xml`.
@@ -56,20 +59,45 @@ pub fn use_package_folders() {
     }
 }
 
+/// Where the data is, for each way Snipmunk can run: next to the exe (portable), in the package (Store) or in the user's
+/// `%AppData%` (installed). The portable folder wins; a Store or installed run never has one.
+pub fn app_dir_for(portable: Option<&Path>, package: Option<&Path>, installed: PathBuf) -> PathBuf {
+    match (portable, package) {
+        (Some(data), _) => crate::portable::folders(data).app,
+        (None, Some(local)) => local.join("SecondDawn").join("snipmunk"),
+        (None, None) => installed,
+    }
+}
+
+/// The folder temporary files go below, for each way Snipmunk can run (see `app_dir_for`).
+pub fn temp_root_for(
+    portable: Option<&Path>,
+    package: Option<&Path>,
+    windows_temp: PathBuf,
+) -> PathBuf {
+    match (portable, package) {
+        (Some(data), _) => crate::portable::folders(data).temp,
+        (None, Some(temp)) => temp.to_path_buf(),
+        (None, None) => windows_temp,
+    }
+}
+
 /// Where Snipmunk keeps its settings, sessions, templates and guides.
 pub fn app_dir() -> PathBuf {
-    match FOLDERS.get() {
-        Some((data, _)) => data.join("SecondDawn").join("snipmunk"),
-        None => dawn_core::app_dir("snipmunk"),
-    }
+    app_dir_for(
+        crate::portable::data_dir(),
+        FOLDERS.get().map(|(data, _)| data.as_path()),
+        dawn_core::app_dir("snipmunk"),
+    )
 }
 
 /// The folder temporary files go below.
 pub fn temp_root() -> PathBuf {
-    FOLDERS
-        .get()
-        .map(|(_, temp)| temp.clone())
-        .unwrap_or_else(std::env::temp_dir)
+    temp_root_for(
+        crate::portable::data_dir(),
+        FOLDERS.get().map(|(_, temp)| temp.as_path()),
+        std::env::temp_dir(),
+    )
 }
 
 /// Switch the package's start-up task on or off. Returns whether it is on afterwards: Windows does not let a program
@@ -99,6 +127,35 @@ mod tests {
         use_package_folders();
         assert_eq!(app_dir(), dawn_core::app_dir("snipmunk"));
         assert_eq!(temp_root(), std::env::temp_dir());
+    }
+
+    #[test]
+    fn the_data_folder_follows_the_way_snipmunk_runs() {
+        let installed = PathBuf::from("C:\\Users\\Me\\AppData\\Roaming\\SecondDawn\\snipmunk");
+        let local = Path::new("C:\\Users\\Me\\AppData\\Local\\Packages\\X\\LocalState");
+        let data = Path::new("D:\\Tools\\Snipmunk\\data");
+        // Installed (NSIS): the user's %AppData%, as it always was.
+        assert_eq!(app_dir_for(None, None, installed.clone()), installed);
+        // Store: the package's folder.
+        assert_eq!(
+            app_dir_for(None, Some(local), installed.clone()),
+            local.join("SecondDawn").join("snipmunk")
+        );
+        // Portable: the folder next to the exe, whatever else is there.
+        assert_eq!(app_dir_for(Some(data), None, installed.clone()), data);
+        assert_eq!(app_dir_for(Some(data), Some(local), installed), data);
+    }
+
+    #[test]
+    fn the_temp_folder_follows_the_way_snipmunk_runs() {
+        let windows = PathBuf::from("C:\\Users\\Me\\AppData\\Local\\Temp");
+        let package = Path::new("C:\\Users\\Me\\AppData\\Local\\Packages\\X\\TempState");
+        let data = Path::new("D:\\Tools\\Snipmunk\\data");
+        assert_eq!(temp_root_for(None, None, windows.clone()), windows);
+        assert_eq!(temp_root_for(None, Some(package), windows.clone()), package);
+        let portable = temp_root_for(Some(data), None, windows.clone());
+        assert!(portable.starts_with(data) && portable != windows);
+        assert_eq!(temp_root_for(Some(data), Some(package), windows), portable);
     }
 
     #[test]

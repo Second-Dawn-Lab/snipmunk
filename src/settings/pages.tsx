@@ -6,7 +6,8 @@ import { HotkeyNotice } from "../components/HotkeyNotice";
 import { useT } from "../i18n";
 import { ipc, isTauri, type OcrStatus } from "../ipc";
 import { LANGUAGES } from "../language";
-import { updateMessage, useUpdate } from "../update";
+import { usePortable } from "../portable";
+import { DOWNLOAD_PAGE, updateButton, updateMessage, useUpdate } from "../update";
 import type { CaptureDelay, CaptureMode, Settings } from "./defaults";
 import { Kbd, ShortcutDialog } from "./ShortcutDialog";
 
@@ -31,6 +32,7 @@ export function Setting(props: { id: string; title: string; description?: string
 
 export function GeneralPage({ settings, set }: PageProps) {
   const { t } = useT();
+  const portable = usePortable();
   return (
     <Section>
       <Setting id="theme" title={t("settings.theme")} description={t("settings.themeDesc")}>
@@ -56,12 +58,15 @@ export function GeneralPage({ settings, set }: PageProps) {
           ]}
         />
       </Setting>
-      <Setting id="launchAtLogin" title={t("settings.launchAtLogin")} description={t("settings.launchAtLoginDesc")}>
-        <Switch
-          label={t("settings.launchAtLogin")}
-          checked={settings.launchAtLogin}
-          onChange={(launchAtLogin) => set({ launchAtLogin })}
-        />
+      <Setting id="launchAtLogin" title={t("settings.launchAtLogin")} description={portable.active ? t("settings.launchAtLoginPortable") : t("settings.launchAtLoginDesc")}>
+        {/* A portable copy writes nothing to Windows: no start-up entry, so no switch. */}
+        {!portable.active && (
+          <Switch
+            label={t("settings.launchAtLogin")}
+            checked={settings.launchAtLogin}
+            onChange={(launchAtLogin) => set({ launchAtLogin })}
+          />
+        )}
       </Setting>
       <Setting id="closeAction" title={t("settings.closeAction")} description={t("settings.closeActionDesc")}>
         <Select
@@ -440,7 +445,8 @@ export function AboutPage({ settings, set }: PageProps) {
   const phase = update.phase;
   const status = updateMessage(phase);
   const busy = phase.kind === "checking" || phase.kind === "downloading";
-  const installable = phase.kind === "available" || phase.kind === "ready";
+  const button = updateButton(update);
+  const portable = usePortable();
   const [version, setVersion] = useState("");
   useEffect(() => {
     if (isTauri) void getVersion().then(setVersion).catch(() => undefined);
@@ -454,12 +460,27 @@ export function AboutPage({ settings, set }: PageProps) {
         <div className="about__version">{t("about.version", { version })}</div>
       </div>
       <Section>
+        {portable.active && portable.dataDir && (
+          <Setting id="portable" title={t("portable.title")} description={t("portable.desc", { path: portable.dataDir })}>
+            <Button icon="external" onClick={() => void ipc.openFolder(portable.dataDir ?? "").catch(() => undefined)}>
+              {t("portable.open")}
+            </Button>
+          </Setting>
+        )}
         {update.supported ? (
           <>
-            <Setting id="updates" title={t("about.updates")} description={status ? t(status.key, status.vars) : t("about.updatesDesc")}>
-              {installable ? (
-                <Button variant="primary" icon="download" onClick={() => void ipc.updateInstall()}>
-                  {t("update.install")}
+            <Setting
+              id="updates"
+              title={t("about.updates")}
+              description={status ? t(status.key, status.vars) : portable.active ? t("update.portableDesc") : t("about.updatesDesc")}
+            >
+              {button ? (
+                <Button
+                  variant="primary"
+                  icon="download"
+                  onClick={() => (button.action === "page" ? open(DOWNLOAD_PAGE) : void ipc.updateInstall())}
+                >
+                  {t(button.label)}
                 </Button>
               ) : (
                 <Button icon="download" disabled={busy} onClick={() => void ipc.updateCheck().catch(() => undefined)}>

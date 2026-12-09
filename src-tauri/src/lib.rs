@@ -26,6 +26,7 @@ mod output;
 mod package;
 mod placement;
 mod popups;
+mod portable;
 mod projects;
 mod recording;
 mod recstore;
@@ -59,8 +60,22 @@ use tauri_plugin_autostart::MacosLauncher;
 use commands::AppState;
 
 pub fn run() {
+    // First of all: is this a portable start (a `portable` file next to the exe)? Decided here, once. When the folder cannot
+    // be written there is nothing to run: a native message says so, and Snipmunk ends without a window.
+    if let portable::Start::CannotWrite(folder) = portable::init() {
+        portable::show_cannot_write(&folder);
+        return;
+    }
     startup::note("main");
-    let context = tauri::generate_context!();
+    let mut context = tauri::generate_context!();
+    // Portable: an application id of its own (see `portable::identifier`), and the windows of the configuration are made in
+    // `setup`, so the web view gets its user data folder next to the exe.
+    let mut configured_windows = Vec::new();
+    if let Some(data) = portable::data_dir() {
+        let id = portable::identifier(&context.config().identifier, data);
+        context.config_mut().identifier = id;
+        configured_windows = webview::defer_configured_windows(context.config_mut());
+    }
     // Before any window exists: Windows groups the program's windows (taskbar, jump list, notifications) under this
     // name, the same one the installer gives the Start menu shortcut. (A packaged app has its id from the package.)
     if !store::packaged() {
@@ -139,6 +154,7 @@ pub fn run() {
             render::render_recording,
             render::cancel_render,
             commands::default_folders,
+            commands::portable_info,
             commands::audio_devices,
             commands::webcam_devices,
             effects::set_effects,
@@ -279,7 +295,9 @@ pub fn run() {
             updates::update_check,
             updates::update_install,
         ])
-        .setup(|app| {
+        .setup(move |app| {
+            // (portable only: the main window is made here)
+            webview::make_configured_windows(app.handle(), &configured_windows)?;
             // (the main window and its web view exist from here on)
             startup::note("setup");
             let settings = app.state::<AppState>().settings.lock().unwrap().clone();

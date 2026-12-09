@@ -108,6 +108,10 @@ fn known_folder(videos: bool) -> Option<PathBuf> {
 
 /// The default folder of the recordings: the Videos folder + `\Snipmunk`.
 pub fn default_recordings_dir() -> PathBuf {
+    // (portable: below the data folder, see portable.rs)
+    if let Some(f) = crate::portable::current() {
+        return f.recordings;
+    }
     known_folder(true)
         .unwrap_or_else(std::env::temp_dir)
         .join("Snipmunk")
@@ -115,6 +119,9 @@ pub fn default_recordings_dir() -> PathBuf {
 
 /// The default folder of guides: the Documents folder + `\Snipmunk`.
 pub fn default_guides_dir() -> PathBuf {
+    if let Some(f) = crate::portable::current() {
+        return f.guides;
+    }
     #[cfg(windows)]
     let docs = {
         use windows::Win32::System::Com::CoTaskMemFree;
@@ -139,6 +146,9 @@ pub fn default_guides_dir() -> PathBuf {
 
 /// The default folder of the automatically saved screenshots: the Pictures folder + `\Snipmunk`.
 pub fn default_pictures_dir() -> PathBuf {
+    if let Some(f) = crate::portable::current() {
+        return f.pictures;
+    }
     known_folder(false)
         .unwrap_or_else(std::env::temp_dir)
         .join("Snipmunk")

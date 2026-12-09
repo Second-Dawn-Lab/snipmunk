@@ -3,7 +3,23 @@ import { useEffect, useState } from "react";
 import { ipc, type UpdatePhase, type UpdateView } from "./ipc";
 import type { Key } from "./locales/en";
 
-const NOTHING: UpdateView = { supported: true, phase: { kind: "idle" } };
+const NOTHING: UpdateView = { supported: true, portable: false, offer: "nothing", phase: { kind: "idle" } };
+
+/** Where a newer portable version is downloaded. */
+export const DOWNLOAD_PAGE = "https://github.com/Second-Dawn-Lab/snipmunk/releases/latest";
+
+/** What a notice (or the About page) shows once a version is there: the sentence, and the button that goes with it. */
+export function updateButton(view: UpdateView): { label: Key; action: "install" | "page" } | null {
+  switch (view.offer) {
+    case "install":
+      return { label: "update.install", action: "install" };
+    // A portable copy never downloads or installs: it points to the download page.
+    case "downloadPage":
+      return { label: "update.openPage", action: "page" };
+    default:
+      return null;
+  }
+}
 
 /** The state of the updater, followed. */
 export function useUpdate(): UpdateView {

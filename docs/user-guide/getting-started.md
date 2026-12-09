@@ -14,6 +14,13 @@ You need 64-bit Windows 10 or 11.
 Snipmunk uses Microsoft's **WebView2**. Windows 11 has it already; on Windows 10 the installer fetches it if it is missing
 ([more](faq.md#what-is-webview2-and-do-i-need-it)).
 
+### Portable version
+
+No installer: download `Snipmunk_x.y.z_portable.zip` from the latest release, unzip it somewhere you can write (Documents, a USB
+stick) and run `Snipmunk.exe`. Everything Snipmunk saves stays in the `data` folder next to the program, and nothing is written to
+Windows (no start-up entry, no file types). A portable copy never installs updates: it tells you when a newer version is out and
+opens the download page. On Windows 10 install WebView2 yourself first. [Details](../portable.md)
+
 ## First start
 
 The window has the same layout in every mode:

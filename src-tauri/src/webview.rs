@@ -24,7 +24,40 @@ pub fn window<'a>(
     label: &str,
     url: WebviewUrl,
 ) -> WebviewWindowBuilder<'a, tauri::Wry, AppHandle> {
-    WebviewWindowBuilder::new(app, label, url).additional_browser_args(BROWSER_ARGS)
+    with_user_data(WebviewWindowBuilder::new(app, label, url).additional_browser_args(BROWSER_ARGS))
+}
+
+/// Portable mode: the web view keeps its user data (and is cleared on quit, as always) below the data folder, not in Tauri's
+/// own place below `%LOCALAPPDATA%`. One folder for all windows: they share one web view environment.
+fn with_user_data(
+    builder: WebviewWindowBuilder<'_, tauri::Wry, AppHandle>,
+) -> WebviewWindowBuilder<'_, tauri::Wry, AppHandle> {
+    match crate::portable::webview_dir() {
+        Some(dir) => builder.data_directory(dir),
+        None => builder,
+    }
+}
+
+/// Portable mode: Tauri makes the windows of `tauri.conf.json` itself and would then make (and use) its own web view folder
+/// below `%LOCALAPPDATA%` for them. So they are taken out of the configuration here and made by `make_configured_windows`.
+pub fn defer_configured_windows(
+    config: &mut tauri::Config,
+) -> Vec<tauri::utils::config::WindowConfig> {
+    for window in &mut config.app.windows {
+        window.create = false;
+    }
+    config.app.windows.clone()
+}
+
+/// Make the windows `defer_configured_windows` took out of the configuration, with the data folder of the web view.
+pub fn make_configured_windows(
+    app: &AppHandle,
+    windows: &[tauri::utils::config::WindowConfig],
+) -> tauri::Result<()> {
+    for config in windows {
+        with_user_data(WebviewWindowBuilder::from_config(app, config)?).build()?;
+    }
+    Ok(())
 }
 
 /// Windows that were told to go and may not be gone yet.
@@ -162,6 +195,7 @@ mod tests {
         for entry in std::fs::read_dir(src).unwrap() {
             let path = entry.unwrap().path();
             if path.file_name().is_some_and(|n| n == "webview.rs") {
+                // (this file builds them, always with the one user data folder)
                 continue;
             }
             let text = std::fs::read_to_string(&path).unwrap();

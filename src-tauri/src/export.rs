@@ -620,6 +620,10 @@ pub fn session_images_folder(state: tauri::State<'_, crate::commands::AppState>)
 /// The user's Pictures folder (the default of the Save dialog).
 #[tauri::command]
 pub fn pictures_folder() -> String {
+    // (portable: the Save dialog starts in the data folder's own Pictures folder, as nothing of Snipmunk lies elsewhere)
+    if let Some(f) = crate::portable::current() {
+        return f.pictures.to_string_lossy().into_owned();
+    }
     #[cfg(windows)]
     {
         use windows::Win32::System::Com::CoTaskMemFree;

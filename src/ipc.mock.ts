@@ -147,7 +147,9 @@ export async function mockInvoke<T>(cmd: string, args: Record<string, unknown> =
         return [];
       case "update_state":
       case "update_check":
-        return { supported: true, phase: { kind: cmd === "update_check" ? "upToDate" : "idle" } };
+        return { supported: true, portable: false, offer: "nothing", phase: { kind: cmd === "update_check" ? "upToDate" : "idle" } };
+      case "portable_info":
+        return { active: false, dataDir: null };
       case "countdown_value":
       case "toast_info":
       case "capture_set_delay":

@@ -30,6 +30,8 @@
 
 - **[Latest release](https://github.com/Second-Dawn-Lab/snipmunk/releases/latest)**: run `Snipmunk_x.y.z_x64-setup.exe`. It
   installs for your user account.
+- **Portable:** `Snipmunk_x.y.z_portable.zip` from [Releases](https://github.com/Second-Dawn-Lab/snipmunk/releases/latest), unzip and run
+  ([details](docs/portable.md)).
 - **Requirements:** Windows 10 or 11, 64-bit, and Microsoft's WebView2. Windows 11 has WebView2 already; on Windows 10 the
   installer fetches it if it is missing ([details](docs/user-guide/faq.md#what-is-webview2-and-do-i-need-it)).
 - **SmartScreen:** you may see **"Windows protected your PC"** or **"SmartScreen can't be reached"**. Click **More info**, then

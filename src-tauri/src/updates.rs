@@ -60,6 +60,10 @@ pub enum Phase {
 pub struct UpdateView {
     /// `false` in the Store build: there is nothing to check or install here.
     pub supported: bool,
+    /// A portable copy only announces a newer version (the page offers the download page); it never downloads or installs.
+    pub portable: bool,
+    /// What to offer once a newer version is there (see `offer_for`).
+    pub offer: Offer,
     pub phase: Phase,
 }
 
@@ -98,9 +102,41 @@ impl Default for Updates {
     }
 }
 
-/// Does this build update itself?
+/// Does this build look for newer versions? (Not the Store build: the Store updates it.)
 pub fn supported() -> bool {
     !cfg!(feature = "store")
+}
+
+/// Does this copy download and install updates? Not the Store build, and not a portable copy: that one only says that a
+/// newer version is out and where to get it.
+pub fn installs_for(store: bool, portable: bool) -> bool {
+    !store && !portable
+}
+
+/// What the page is offered once a newer version has been found: the installer's "Update and restart", the download page of
+/// a portable copy, or nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Offer {
+    Nothing,
+    Install,
+    DownloadPage,
+}
+
+/// The offer for a state of the updater (a portable copy never gets the installer's).
+pub fn offer_for(store: bool, portable: bool, phase: &Phase) -> Offer {
+    let found = matches!(phase, Phase::Available { .. } | Phase::Ready { .. });
+    if store || !found {
+        Offer::Nothing
+    } else if installs_for(store, portable) {
+        Offer::Install
+    } else {
+        Offer::DownloadPage
+    }
+}
+
+fn installs() -> bool {
+    installs_for(cfg!(feature = "store"), crate::portable::active())
 }
 
 /// Is a quiet check due? `last` is the Unix time of the previous one (0 = never). A clock that went backwards counts as
@@ -141,9 +177,13 @@ fn lock(updates: &Updates) -> std::sync::MutexGuard<'_, Inner> {
 }
 
 fn view(app: &AppHandle) -> UpdateView {
+    let phase = lock(&app.state::<Updates>()).phase.clone();
+    let portable = crate::portable::active();
     UpdateView {
         supported: supported(),
-        phase: lock(&app.state::<Updates>()).phase.clone(),
+        portable,
+        offer: offer_for(!supported(), portable, &phase),
+        phase,
     }
 }
 
@@ -250,6 +290,9 @@ pub async fn update_check(app: AppHandle) -> UpdateView {
 
 /// Download the update that was found and verify it. `None`: nothing is waiting.
 async fn download(app: &AppHandle) -> Option<()> {
+    if !installs() {
+        return None;
+    }
     let (update, version) = {
         let updates = app.state::<Updates>();
         let inner = lock(&updates);
@@ -323,7 +366,8 @@ async fn download(app: &AppHandle) -> Option<()> {
 /// "Update and restart": download (once), then restart the ordinary way, which asks about unsaved work first.
 #[tauri::command]
 pub async fn update_install(app: AppHandle) -> CmdResult<()> {
-    if !supported() {
+    // (a portable copy never downloads or installs anything)
+    if !installs() {
         return Ok(());
     }
     let ready = lock(&app.state::<Updates>()).installer.is_some();
@@ -393,6 +437,44 @@ mod tests {
         assert!(!check_due(last, last + DAY - 1));
         assert!(check_due(last, last + DAY));
         assert!(check_due(2_000_000, 1_000_000), "a clock set back");
+    }
+
+    #[test]
+    fn a_portable_copy_only_announces_a_newer_version() {
+        let found = Phase::Available {
+            version: "0.2.0".into(),
+        };
+        let ready = Phase::Ready {
+            version: "0.2.0".into(),
+        };
+        // Installed: the installer's update.
+        assert!(installs_for(false, false));
+        assert_eq!(offer_for(false, false, &found), Offer::Install);
+        assert_eq!(offer_for(false, false, &ready), Offer::Install);
+        // Portable: nothing is downloaded or installed, the download page is offered.
+        assert!(!installs_for(false, true));
+        assert_eq!(offer_for(false, true, &found), Offer::DownloadPage);
+        // Store: the Store updates it.
+        assert!(!installs_for(true, false));
+        assert_eq!(offer_for(true, false, &found), Offer::Nothing);
+        // Nothing to offer without a newer version, whatever the mode.
+        for phase in [
+            Phase::Idle,
+            Phase::Checking,
+            Phase::UpToDate,
+            Phase::Offline,
+            Phase::NoRelease,
+        ] {
+            for portable in [false, true] {
+                assert_eq!(
+                    offer_for(false, portable, &phase),
+                    Offer::Nothing,
+                    "{phase:?}"
+                );
+            }
+        }
+        // The rule of the check is the one of the installed program (once a day): nothing changed for portable.
+        assert!(check_due(0, 1) && !check_due(1_000, 1_000 + CHECK_INTERVAL_SECS - 1));
     }
 
     #[test]

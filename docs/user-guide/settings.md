@@ -95,6 +95,8 @@ or PrintScreen. Snipmunk warns when Windows or other programs use the same keys.
 ## About
 
 The version, **Check for updates**, **Check for updates automatically** (on at first), links to GitHub, the license and
-translation help. The Microsoft Store version is updated by the Store.
+translation help. The Microsoft Store version is updated by the Store. The portable version also shows **Portable mode** with its
+data folder (and a button that opens it), and **Open download page** instead of an update button; **Start with Windows** is not
+available there.
 
 Next: [Keyboard shortcuts](shortcuts.md)

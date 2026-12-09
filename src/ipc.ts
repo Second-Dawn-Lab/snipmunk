@@ -300,7 +300,17 @@ export type UpdatePhase =
 export interface UpdateView {
   /** `false` in the Microsoft Store build, which the Store updates. */
   supported: boolean;
+  /** A portable copy: it only announces a newer version, it never downloads or installs one. */
+  portable: boolean;
+  /** What to offer once a newer version is there: the installer's update, the download page (portable), or nothing. */
+  offer: "nothing" | "install" | "downloadPage";
   phase: UpdatePhase;
+}
+
+/** Is this a portable copy (a `portable` file next to the exe), and where is its data? */
+export interface PortableInfo {
+  active: boolean;
+  dataDir: string | null;
 }
 
 /** The state of the recorder: the timer counts `elapsedMs` (pauses not counted) as of the moment the state was made. */
@@ -331,6 +341,7 @@ export const ipc = {
   /** The question of Quit was cancelled (a pending restart is forgotten). */
   cancelQuit: () => call<void>("cancel_quit"),
   // updates (src-tauri/src/updates.rs)
+  portableInfo: () => call<PortableInfo>("portable_info"),
   updateState: () => call<UpdateView>("update_state"),
   updateCheck: () => call<UpdateView>("update_check"),
   /** Download (once) and restart into the new version; unsaved work is asked about first. */

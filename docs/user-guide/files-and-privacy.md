@@ -35,7 +35,9 @@ Files you save yourself go where you choose. The folders offered first are:
 | Guides | `Documents\Snipmunk` |
 | Automatically saved screenshots (if switched on) | `Pictures\Snipmunk` |
 
-The Microsoft Store version keeps its data in the app's own package folder.
+The Microsoft Store version keeps its data in the app's own package folder. The [portable version](../portable.md) keeps all of
+it in the `data` folder next to `Snipmunk.exe`, including the web view's data and the folders offered first for recordings,
+guides and pictures.
 
 ## What is inside each file type
 

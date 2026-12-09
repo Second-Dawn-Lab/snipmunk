@@ -109,6 +109,10 @@ pub fn apply_autostart(app: &AppHandle, wanted: bool) {
     if crate::capture::guard_active() {
         return;
     }
+    // A portable copy leaves nothing in Windows: no start-up entry is made, and none (the installed program's) is touched.
+    if crate::portable::active() {
+        return;
+    }
     // The Store build uses its package's start-up task. Windows may refuse (the user switched it off in Task Manager):
     // the setting then goes back, so the switch shows what is so.
     #[cfg(feature = "store")]
@@ -262,6 +266,15 @@ pub fn default_folders() -> Value {
         "recordings": crate::recstore::default_recordings_dir().to_string_lossy(),
         "pictures": crate::recstore::default_pictures_dir().to_string_lossy(),
         "guides": crate::recstore::default_guides_dir().to_string_lossy(),
+    })
+}
+
+/// Is this a portable copy, and where is its data? (Settings → About shows it, with a button that opens the folder.)
+#[tauri::command]
+pub fn portable_info() -> Value {
+    serde_json::json!({
+        "active": crate::portable::active(),
+        "dataDir": crate::portable::data_dir().map(|d| d.to_string_lossy().into_owned()),
     })
 }
 
