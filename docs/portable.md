@@ -90,8 +90,12 @@ Snipmunk\LICENSE
 Snipmunk\README.txt
 ```
 
-The exe is one self-contained file (no DLLs or resources next to it). `-SkipBuild` zips the program of an earlier build.
-`dist-portable` is ignored by git. The GitHub workflows do not make the zip yet.
+The exe is one self-contained file (no DLLs or resources next to it). `-SkipBuild` only packs: it zips the program of an earlier build (`-Exe <path>` names it) and never builds.
+`dist-portable` is ignored by git.
+
+The release workflow runs it in that packaging-only mode on the `snipmunk.exe` the installer carries (the signed copy when
+SignPath is on) and uploads `Snipmunk_<version>_portable.zip` to the draft release with the installer, its `.sig` and
+`latest.json`, which does not mention the zip. See [releasing.md](releasing.md).
 
 ## For developers
 

@@ -20,11 +20,11 @@ release-please opens (and keeps updating) a "Release PR":  chore: release 0.1.1
 release-please creates the tag v0.1.1 and a DRAFT GitHub Release (notes = the changelog section)
         |   same workflow run, next job
         v
-the build job builds the installer, signs the updater files, uploads
-   Snipmunk_0.1.1_x64-setup.exe, ...setup.exe.sig and latest.json to the draft
+the build job builds the installer, signs the updater files, packs the portable zip from the same exe, uploads
+   Snipmunk_0.1.1_x64-setup.exe, ...setup.exe.sig, latest.json and Snipmunk_0.1.1_portable.zip to the draft
         |
         v
-you test the installer from the draft, then click "Publish release"
+you test the installer (and the zip) from the draft, then click "Publish release"
         |
         v
 installed copies find latest.json and offer the update
@@ -115,11 +115,12 @@ Rules of thumb:
 2. CI runs. A minute later, in the `snipmunk` repository on GitHub, a pull request **"chore: release 0.1.1"** appears (Pull requests tab). Each further push to `main` updates it. Open it to see the new version and the changelog it will write. If nothing appears, no `fix:`/`feat:`/`perf:` commit has landed since the last release.
 3. If `dawn-core.ref` still says `main`, change it to a dawn-core tag first (see section 6) and push that as `chore: pin dawn-core v0.1.0`.
 4. **Merge the Release PR** when you want to release (Merge pull request, then Confirm).
-5. Open the Actions tab: the **Release** run now has two jobs. `release-please` creates the tag and a **draft release**; `build` (about 20 to 90 minutes, depending on the cache) uploads three files to it:
+5. Open the Actions tab: the **Release** run now has two jobs. `release-please` creates the tag and a **draft release**; `build` (about 20 to 90 minutes, depending on the cache) uploads **four files** to it (the checklist: all four must be there before you publish):
    - `Snipmunk_x.y.z_x64-setup.exe`, the installer
    - `Snipmunk_x.y.z_x64-setup.exe.sig`, its updater signature
-   - `latest.json`, what the updater reads
-6. **Test the draft.** In Releases, open the draft ("Draft" label), download the installer and run the manual test list in section 7. Drafts are only visible to you.
+   - `latest.json`, what the updater reads (it names the installer only, never the zip)
+   - `Snipmunk_x.y.z_portable.zip`, the [portable version](portable.md), packed by `scripts/build-portable.ps1 -SkipBuild` from the very `snipmunk.exe` the installer carries (the signed copy when SignPath is on); there is no second build. If packing fails, the run fails before anything is uploaded, so a draft never has the installer without the zip
+6. **Test the draft.** In Releases, open the draft ("Draft" label), download the installer and run the manual test list in section 7. Also unzip the portable zip into a folder you can write, run `Snipmunk.exe` and check Settings → About says "Portable mode". Drafts are only visible to you.
 7. **Publish.** Edit the draft, check the notes, click **Publish release**. From then on `https://github.com/Second-Dawn-Lab/snipmunk/releases/latest/download/latest.json` exists and installed copies offer the update.
 
 To withdraw a bad release before or after publishing, delete the release or turn it back into a draft (`latest` then points at the previous published release), fix the problem with `fix:` commits and release the next patch version. Do not reuse a version number.
@@ -140,7 +141,7 @@ Do this in order:
 4. **Commit to main**, then **Push origin**.
 5. On GitHub, **Actions**: wait for **CI** to be green. The **Release** run's first job opens a pull request **"chore: release 0.1.0"** (Pull requests tab). It changes `CHANGELOG.md` (all earlier `feat:` / `fix:` commits are listed) and the manifest. If it names another version, do not merge it: check the commit's description.
 6. **Merge pull request** → **Confirm merge**.
-7. **Actions → Release**: `release-please` creates the tag `v0.1.0` and a draft release; `build` uploads `Snipmunk_0.1.0_x64-setup.exe`, its `.sig` and `latest.json`. If it fails, fix the cause and use **Run workflow** with the tag `v0.1.0`.
+7. **Actions → Release**: `release-please` creates the tag `v0.1.0` and a draft release; `build` uploads `Snipmunk_0.1.0_x64-setup.exe`, its `.sig`, `latest.json` and (from 0.1.3 on) `Snipmunk_x.y.z_portable.zip`. If it fails, fix the cause and use **Run workflow** with the tag `v0.1.0`.
 8. **Releases → the draft**: download the installer and test it (section 8). You may shorten the notes. Then **Publish release**.
 
 ## 5a. The update test, 0.1.0 → 0.1.1

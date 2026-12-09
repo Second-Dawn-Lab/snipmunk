@@ -11,28 +11,35 @@
 #
 #   -Target     cargo's build folder (default E:\SecondDawn\snipmunk\target-release, the one build-installer.bat uses)
 #   -Out        where the zip is written (default dist-portable in the project folder)
-#   -SkipBuild  zip the release program that is already in <Target>\release (only after an earlier build)
+#   -SkipBuild  packaging only: zip the release program that is already built, no build, no pnpm, no cargo. The program is
+#               <Target>\release\snipmunk.exe, or the file named by -Exe
+#   -Exe        the release program to zip (with -SkipBuild); the release workflow gives it the very exe the installer carries
+#
+# In CI (the release workflow) it runs as `scripts/build-portable.ps1 -SkipBuild -Exe target/release/snipmunk.exe -Out portable-out`.
+# It never asks anything; every problem is a `throw`, so the step (and the run) fails with a clear message. When GITHUB_ENV is set
+# it adds PORTABLE_ZIP=<path of the zip> for the later steps.
 param(
   [string]$Target = "E:\SecondDawn\snipmunk\target-release",
   [string]$Out = "",
-  [switch]$SkipBuild
+  [switch]$SkipBuild,
+  [string]$Exe = ""
 )
 $ErrorActionPreference = "Stop"
 $repo = Split-Path -Parent $PSScriptRoot
 if (-not $Out) { $Out = Join-Path $repo "dist-portable" }
 
-if ($Target -match '^[cC]:') { throw "the build folder must not be on C: ($Target)" }
-$drive = (Split-Path -Qualifier $Target).TrimEnd(':')
-$free = [math]::Floor((Get-PSDrive $drive).Free / 1GB)
-Write-Host "Free space on ${drive}: $free GB"
-if (-not $SkipBuild -and $free -lt 10) { throw "less than 10 GB free on ${drive}: free some space first" }
-
 $version = (Get-Content -LiteralPath (Join-Path $repo "package.json") -Raw | ConvertFrom-Json).version
 if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "the version in package.json is not x.y.z: $version" }
-$exe = Join-Path $Target "release\snipmunk.exe"
+# (PowerShell names are not case sensitive: `$program` must not be called `$exe`, that is the parameter)
+if ($Exe) { $program = $Exe } else { $program = Join-Path $Target "release\snipmunk.exe" }
 
 # --- the program ---------------------------------------------------------------------------------------------------------------
 if (-not $SkipBuild) {
+  if ($Target -match '^[cC]:') { throw "the build folder must not be on C: ($Target)" }
+  $drive = (Split-Path -Qualifier $Target).TrimEnd(':')
+  $free = [math]::Floor((Get-PSDrive $drive).Free / 1GB)
+  Write-Host "Free space on ${drive}: $free GB"
+  if ($free -lt 10) { throw "less than 10 GB free on ${drive}: free some space first" }
   Push-Location $repo
   try {
     $env:CARGO_TARGET_DIR = $Target
@@ -53,14 +60,19 @@ if (-not $SkipBuild) {
   }
   finally { Pop-Location }
 }
-if (-not (Test-Path -LiteralPath $exe)) { throw "no program at $exe" }
+if (-not (Test-Path -LiteralPath $program -PathType Leaf)) { throw "no program to zip: $program is not there" }
+if ((Get-Item -LiteralPath $program).Length -lt 1MB) { throw "$program is too small to be the release program" }
+# (full paths: .NET's current folder is not always PowerShell's)
+$program = (Resolve-Path -LiteralPath $program).Path
+if (-not [System.IO.Path]::IsPathRooted($Out)) { $Out = Join-Path (Get-Location).Path $Out }
+$Out = [System.IO.Path]::GetFullPath($Out)
 
 # --- the folder that is zipped -------------------------------------------------------------------------------------------------
 $work = Join-Path $Out "stage"
 $folder = Join-Path $work "Snipmunk"
 if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force -Confirm:$false }
 New-Item -ItemType Directory -Force $folder | Out-Null
-Copy-Item -LiteralPath $exe -Destination (Join-Path $folder "Snipmunk.exe")
+Copy-Item -LiteralPath $program -Destination (Join-Path $folder "Snipmunk.exe")
 # The marker: an empty file called `portable` (no extension).
 [System.IO.File]::WriteAllBytes((Join-Path $folder "portable"), [byte[]]@())
 Copy-Item -LiteralPath (Join-Path $repo "LICENSE") -Destination (Join-Path $folder "LICENSE")
@@ -90,7 +102,17 @@ Remove-Item -LiteralPath $work -Recurse -Force -Confirm:$false
 Write-Host ""
 Write-Host "The zip holds:"
 $archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
-try { $archive.Entries | ForEach-Object { Write-Host ("  {0}  ({1:N0} bytes)" -f $_.FullName, $_.Length) } }
+try {
+  $entries = @($archive.Entries)
+  $entries | ForEach-Object { Write-Host ("  {0}  ({1:N0} bytes)" -f $_.FullName, $_.Length) }
+  # Read back what was written: exactly these four files, the marker empty, the program as big as the one that went in.
+  $names = ($entries | ForEach-Object { $_.FullName } | Sort-Object) -join ","
+  $want = (@("Snipmunk/Snipmunk.exe", "Snipmunk/portable", "Snipmunk/LICENSE", "Snipmunk/README.txt") | Sort-Object) -join ","
+  if ($names -ne $want) { throw "the zip holds the wrong files: $names" }
+  if (($entries | Where-Object { $_.FullName -eq "Snipmunk/portable" }).Length -ne 0) { throw "the portable marker in the zip is not empty" }
+  if (($entries | Where-Object { $_.FullName -eq "Snipmunk/Snipmunk.exe" }).Length -ne (Get-Item -LiteralPath $program).Length) { throw "the program in the zip is not the one given" }
+}
 finally { $archive.Dispose() }
+if ($env:GITHUB_ENV) { Add-Content -LiteralPath $env:GITHUB_ENV -Value "PORTABLE_ZIP=$zip" -Encoding utf8 }
 Write-Host ""
 Write-Host "PORTABLE OK: $zip"

@@ -1,6 +1,6 @@
 # Snipmunk roadmap
 
-Status: Phases 1 to 7.5 are done (Phase 7 ✅; the scrolling screenshot is parked for v0.2). The product has three modes: Screenshots (one clipboard list), Recording (current recording + project tabs) and Documents (step recorder, guide editor, templates, export and `.snpd` files: Phase 7.5 ✅, up to 7.5-D). Phase 8, polish and the first release for Windows, is done (8-A to 8-D), and **v0.1.0 and v0.1.1 are released**. Next: the Microsoft Store submission and an AlternativeTo listing, then v0.2.
+Status: Phases 1 to 7.5 are done (Phase 7 ✅; the scrolling screenshot is parked for v0.3). The product has three modes: Screenshots (one clipboard list), Recording (current recording + project tabs) and Documents (step recorder, guide editor, templates, export and `.snpd` files: Phase 7.5 ✅, up to 7.5-D). Phase 8, polish and the first release for Windows, is done (8-A to 8-D), and **v0.1.0 and v0.1.1 are released**. Next: the Microsoft Store submission and an AlternativeTo listing, then v0.2.0 (portable zip and the Esc and Ctrl+C shortcuts) and v0.3 (scrolling screenshot, webcam bubble resize).
 
 ## Phase 1: Repo setup ✅
 Project folder, README, license, `.gitignore`, roadmap and icon placeholder.
@@ -123,7 +123,11 @@ A free, offline, account-free step guide recorder for any Windows app: each step
 - **Microsoft Store submission**: the MSIX sideload test, then Partner Center (see `docs/store.md`).
 - **AlternativeTo listing**.
 
-## v0.2: after the first release
+## v0.2.0: portable version and shortcuts
+- **Portable zip** (`Snipmunk_x.y.z_portable.zip`): all data in a `data` folder next to the exe, nothing written to Windows, update notice with a link to the download page (see `docs/portable.md`). The release workflow attaches it to every release draft.
+- **Esc and Ctrl+C shortcuts.**
+
+## v0.3: after 0.2.0
 - **Scrolling screenshot, rebuilt** on a browser extension and the real scroll position (parked in 7-B8 after it failed real tests; the code is kept behind `SNIPMUNK_EXPERIMENTAL_SCROLL=1` in debug builds):
   - (a) A **Snipmunk browser extension for Chrome/Edge** that renders the full page in the browser (like Safari's full-page screenshot on iPhone) and sends it to Snipmunk.
   - (b) For **other apps**: read the real scroll position (scrollbar info / UI Automation) to place the frames, frame-to-frame matching only for fine-tuning, and per-frame detection of rows that stay still (sticky bars wherever they appear, floating decorations).

@@ -7,7 +7,8 @@ name: Release
 #      writes CHANGELOG.md and shows what the next version will be.
 #   3. Merging the Release PR makes release-please create the tag and a DRAFT GitHub Release.
 #   4. The `build` job below runs in the same workflow run (see why in docs/releasing.md): it builds the
-#      installer, signs the updater artifacts and uploads installer, .sig and latest.json to the draft.
+#      installer, signs the updater artifacts, packs the portable zip from the same snipmunk.exe, and uploads installer,
+#      .sig, latest.json and the zip to the draft.
 #   5. You test the draft and click Publish. The in-app updater only sees published releases.
 #
 # The build is a job of this workflow, not a separate workflow started by the tag: events made with the
@@ -253,10 +254,21 @@ jobs:
           node scripts/make-latest-json.mjs "$TAG" "$installer" "$installer.sig" release-out
           echo "INSTALLER=$installer" >> "$GITHUB_ENV"
 
-      # The draft release already exists (release-please made it); its notes are release-please's.
-      - name: Upload the installer, its signature and latest.json to the draft release
+      # The portable zip is packed from the very snipmunk.exe the installer carries (with SignPath on, target/release/snipmunk.exe
+      # is the signed copy: see above): packaging only, no second build. latest.json does not know the zip: the updater only
+      # ever installs the installer. If this step fails, the run fails here, before anything is uploaded.
+      - name: Make the portable zip
+        shell: pwsh
+        working-directory: snipmunk
+        run: ./scripts/build-portable.ps1 -SkipBuild -Exe target/release/snipmunk.exe -Out portable-out
+
+      # The draft release already exists (release-please made it); its notes are release-please's. Four files go up in one
+      # command: the installer, its signature, latest.json and the portable zip (PORTABLE_ZIP is set by the step above).
+      - name: Upload the installer, its signature, latest.json and the portable zip to the draft release
         shell: bash
         working-directory: snipmunk
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" "$INSTALLER" "$INSTALLER.sig" release-out/latest.json --clobber --repo "$GITHUB_REPOSITORY"
+        run: |
+          test -f "$PORTABLE_ZIP" || { echo "::error::the portable zip was not made"; exit 1; }
+          gh release upload "$TAG" "$INSTALLER" "$INSTALLER.sig" release-out/latest.json "$PORTABLE_ZIP" --clobber --repo "$GITHUB_REPOSITORY"
