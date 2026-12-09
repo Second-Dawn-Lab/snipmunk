@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/Second-Dawn-Lab/snipmunk/compare/v0.1.4...v0.2.0) (2026-12-09)
+
+
+### Features
+
+* add a portable zip version that keeps all data next to the exe ([3b62c2f](https://github.com/Second-Dawn-Lab/snipmunk/commit/3b62c2f7c9fde9b725df45b75fb1e133f70c2c26)), closes [#9](https://github.com/Second-Dawn-Lab/snipmunk/issues/9)
+
+
+### Documentation
+
+* note the first portable release ([b1e2f45](https://github.com/Second-Dawn-Lab/snipmunk/commit/b1e2f457bf4c17c02725b93833d01039b0c4319b))
+
 ## [0.1.4](https://github.com/Second-Dawn-Lab/snipmunk/compare/v0.1.3...v0.1.4) (2026-12-07)
 
 
