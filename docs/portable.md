@@ -106,3 +106,7 @@ SignPath is on) and uploads `Snipmunk_<version>_portable.zip` to the draft relea
   otherwise make `%LocalAppData%\<identifier>` for them.
 - Tests: `portable.rs` (marker, not writable, folders, message in 12 languages), `store.rs` (the three modes), `updates.rs`
   (what a portable copy is offered), `update.test.ts`.
+
+
+
+  Available from version 0.2.0.
