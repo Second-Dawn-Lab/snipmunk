@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/Second-Dawn-Lab/snipmunk/compare/v0.2.0...v0.2.1) (2026-12-30)
+
+
+### Features
+
+* add an open-folder button and "Show in folder" for captures ([#12](https://github.com/Second-Dawn-Lab/snipmunk/issues/12)) ([8ecc1ec](https://github.com/Second-Dawn-Lab/snipmunk/commit/8ecc1ecaffccc3a2a8050f6f70c78abac87ce615))
+
 ## [0.2.0](https://github.com/Second-Dawn-Lab/snipmunk/compare/v0.1.4...v0.2.0) (2026-12-09)
 
 
