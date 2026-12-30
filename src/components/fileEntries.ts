@@ -25,6 +25,9 @@ const recentEntries = (title: string, recent: readonly RecentFile[], open: (path
     ? []
     : [{ kind: "heading", id: "recent", label: title }, ...recent.slice(0, RECENT).map((r): FileEntry => ({ kind: "item", id: `recent:${r.path}`, label: r.name, disabled: !r.exists, run: () => open(r.path) }))];
 
+/** In every mode: the folder its files are saved in. */
+const folderEntry = (t: Words, run: () => void): FileEntry => ({ kind: "item", id: "folder", label: t("menu.openFolder"), run });
+
 /** Screenshots mode: what can be done with the capture on show (or the selection, when printing). */
 export function screenshotEntries(
   t: Words,
@@ -36,7 +39,7 @@ export function screenshotEntries(
     { kind: "item", id: "save", label: t("file.saveCapture"), disabled: off, run: run.save },
     { kind: "item", id: "paint", label: state.windows ? t("actions.editPaint") : t("actions.openEditor"), disabled: off, run: run.paint },
     { kind: "item", id: "print", label: t("guide.print"), hint: "Ctrl+P", disabled: off, run: run.print },
-    { kind: "item", id: "folder", label: t("menu.openFolder"), disabled: state.busy, run: run.folder },
+    folderEntry(t, run.folder),
   ];
 }
 
@@ -47,7 +50,7 @@ export function screenshotEntries(
 export function recordingEntries(
   t: Words,
   state: { shown: boolean; project: boolean; dirty: boolean; busy: boolean; recent: readonly RecentFile[] },
-  run: { open: () => void; save: () => void; saveAs: () => void; rename: () => void; explorer: () => void; close: () => void; discard: () => void; openRecent: (path: string) => void },
+  run: { open: () => void; save: () => void; saveAs: () => void; rename: () => void; explorer: () => void; folder: () => void; close: () => void; discard: () => void; openRecent: (path: string) => void },
 ): FileEntry[] {
   const none = !state.shown;
   const saving: FileEntry[] = state.project
@@ -61,6 +64,7 @@ export function recordingEntries(
     ...saving,
     { kind: "item", id: "rename", label: t("proj.rename"), hint: "F2", disabled: none, run: run.rename },
     { kind: "item", id: "explorer", label: t("ctx.showInExplorer"), disabled: !state.project, run: run.explorer },
+    folderEntry(t, run.folder),
     state.project || none
       ? { kind: "item", id: "close", label: t("proj.close"), hint: "Ctrl+W", disabled: !state.project, run: run.close }
       : { kind: "item", id: "discard", label: t("proj.discard"), danger: true, run: run.discard },
@@ -72,7 +76,7 @@ export function recordingEntries(
 export function guideEntries(
   t: Words,
   state: { open: boolean; file: boolean; unchanged: boolean; busy: boolean; recent: readonly RecentFile[] },
-  run: { create: () => void; open: () => void; save: () => void; saveAs: () => void; rename: () => void; explorer: () => void; close: () => void; openRecent: (path: string) => void },
+  run: { create: () => void; open: () => void; save: () => void; saveAs: () => void; rename: () => void; explorer: () => void; folder: () => void; close: () => void; openRecent: (path: string) => void },
 ): FileEntry[] {
   const none = !state.open;
   return [
@@ -82,6 +86,7 @@ export function guideEntries(
     { kind: "item", id: "saveAs", label: t("guide.saveAs"), hint: "Ctrl+Shift+S", disabled: none || state.busy, run: run.saveAs },
     { kind: "item", id: "rename", label: t("proj.rename"), hint: "F2", disabled: none, run: run.rename },
     { kind: "item", id: "explorer", label: t("ctx.showInExplorer"), disabled: !state.file, run: run.explorer },
+    folderEntry(t, run.folder),
     { kind: "item", id: "close", label: t("guide.close"), hint: "Ctrl+W", disabled: none, run: run.close },
     ...recentEntries(t("guide.recent"), state.recent, run.openRecent),
   ];

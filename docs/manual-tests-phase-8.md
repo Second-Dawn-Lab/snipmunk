@@ -77,3 +77,21 @@ click before the typing was on such a field (`secret.rs`).
 - [ ] A password manager's auto-type: no part of the password in any step.
 - [ ] Ordinary typing in Notepad, Word, a browser search box and a terminal is still readable (not dots). If it shows dots, say
       where.
+
+## Open folder and "Show in folder" (issue #12)
+
+### Tested automatically
+- Unit tests: the folder of each mode, the default folders, screenshots with and without automatic saving, saved and unsaved
+  items, a moved or deleted file, a missing folder being made, the files of Save being remembered (screenshots only, ZIP).
+- The page in a browser preview (no backend, no Explorer window): the button and the menu entries are there and send the
+  right command.
+
+### You must test by hand
+- [ ] The folder button in all three modes (in Documents with and without an open guide) opens the right folder; delete the
+      folder first and press it again: it is made and opened, with no error.
+- [ ] The same from **File menu → Open save folder**.
+- [ ] Save a capture, right-click it → **Show in folder**: the file is selected. Move the file away and try again: the folder
+      opens. A capture that was never saved opens the folder.
+- [ ] With "Save each screenshot automatically" on, **Show in folder** selects the automatically saved file.
+- [ ] Portable build: the button opens folders under `data\`.
+- [ ] Store package: the button and **Show in folder** open the right places.

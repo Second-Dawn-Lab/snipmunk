@@ -748,6 +748,8 @@ export function MainWindow() {
     setQuery("");
     setApplied("");
   };
+  // "Open folder": the bottom bar and the File menu open the save folder of the mode on show.
+  const openSaveFolder = () => void ipc.openSaveFolder(docMode ? "documents" : recMode ? "recording" : "screenshots").catch((e) => setError(messageOf(e)));
   // The File menu of the top bar: what the mode on show can do with its files.
   const fileEntries: FileEntry[] = docMode
     ? guideEntries(
@@ -760,6 +762,7 @@ export function MainWindow() {
           saveAs: () => void guide.saveAs(),
           rename: renameGuide,
           explorer: () => guide.savedPath && void ipc.openFolder(guide.savedPath).catch((e) => setError(messageOf(e))),
+          folder: openSaveFolder,
           close: () => guide.close(),
           openRecent: (path) => guide.openRecent(path),
         },
@@ -773,7 +776,7 @@ export function MainWindow() {
             save: () => capture && share.save([capture]),
             paint: () => capture && void share.paint(capture),
             print: () => void share.print(printTargetsRef.current()),
-            folder: () => void share.openFolder(),
+            folder: openSaveFolder,
           },
         );
   const openHit = (h: SearchHit) => {
@@ -803,13 +806,6 @@ export function MainWindow() {
   // --- the card menu ---------------------------------------------------------------------------------------------
 
   const closeMenu = () => setMenu(null);
-  /** Does this card have something to show in Explorer? The path itself is worked out by the backend when it is clicked. */
-  const canShowInExplorer = (id: string | undefined): boolean => {
-    const c = id ? byIds([id])[0] : undefined;
-    if (!c) return false;
-    return c.kind === "video" ? !!c.videoDir || !!c.videoFile : !!c.savedPath;
-  };
-
   const cardMenuEntries = (m: CardMenu): MenuEntry[] => {
     const others = session.groups.filter((g) => g.id !== group.id);
     return [
@@ -853,9 +849,7 @@ export function MainWindow() {
       { kind: "separator", id: "sep1" },
       { kind: "item", id: "copy", label: t("ctx.copy"), icon: "copy", onSelect: () => (recMode ? recCopy(byIds(m.ids)[0]) : void share.copy(byIds(m.ids), copyMode)) },
       { kind: "item", id: "save", label: recMode ? t("ctx.export") : t("ctx.save"), icon: "save", onSelect: () => (recMode ? recSave(byIds(m.ids)[0]) : share.save(byIds(m.ids))) },
-      ...(canShowInExplorer(m.ids[0])
-        ? ([{ kind: "item", id: "explorer", label: t("ctx.showInExplorer"), icon: "folder", onSelect: () => void ipc.showInExplorer(m.ids[0] as string).catch((e) => setError(messageOf(e))) }] as MenuEntry[])
-        : []),
+      { kind: "item", id: "explorer", label: t("ctx.showInFolder"), icon: "folder", onSelect: () => void ipc.showInExplorer(m.ids[0] as string).catch((e) => setError(messageOf(e))) },
       { kind: "separator", id: "sep2" },
       { kind: "item", id: "delete", label: t("ctx.delete"), icon: "trash", danger: true, onSelect: () => setPendingDelete(m.ids) },
     ];
@@ -914,6 +908,7 @@ export function MainWindow() {
           onPatch={(c) => void patch(c)}
           session={rawSession}
           captures={rawSession ? rawSession.groups.filter((g) => g.kind !== "recording").flatMap((g) => g.captures) : []}
+          onOpenFolder={openSaveFolder}
         >
           {rec.dialogs}
           {guide.dialogs}
@@ -1052,6 +1047,7 @@ export function MainWindow() {
         onCopy={() => (recMode ? selectionOrCurrent()[0] && recCopy(selectionOrCurrent()[0]) : void share.copy(selectionOrCurrent(), copyMode))}
         onSave={() => (recMode ? selectionOrCurrent()[0] && recSave(selectionOrCurrent()[0]) : share.save(selectionOrCurrent()))}
         onShare={recMode ? () => capture && recShare(capture) : undefined}
+        onOpenFolder={openSaveFolder}
       />}
 
       <SaveDialog

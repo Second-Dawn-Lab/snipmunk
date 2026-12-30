@@ -542,9 +542,12 @@ export const ipc = {
   onSaveFirst: (cb: (what: { current: boolean; project: boolean }) => void) => on<{ current: boolean; project: boolean }>("recording-save-first", cb),
   /** Open a file with the program Windows has for it. */
   openFile: (path: string) => call<void>("open_file", { path }),
-  /** Show a recording (its video selected) or an automatically saved screenshot in Explorer; the path is resolved by the backend. */
+  /** Show a recording (its video selected) or a saved screenshot in Explorer, else the save folder; the backend resolves the path. */
   showInExplorer: (captureId: string) => call<void>("show_in_explorer", { captureId }),
-  sessionImagesFolder: () => call<string>("session_images_folder"),
+  /** Open the folder a mode saves its files in (made first when it is not there). */
+  openSaveFolder: (mode: "screenshots" | "recording" | "documents") => call<void>("open_save_folder", { mode }),
+  /** The files Save made for these screenshots, so that "Show in folder" can select them. */
+  capturesSaved: (captureIds: string[], paths: string[]) => call<void>("captures_saved", { captureIds, paths }),
   picturesFolder: () => call<string>("pictures_folder"),
   pickFolder: (start?: string) => call<string | null>("pick_folder", { start: start ?? null }),
   pickImages: () => call<string[]>("pick_images"),

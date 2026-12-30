@@ -32,7 +32,7 @@ The window has the same layout in every mode:
 | Top left | The **File menu** (☰) and the main button of the mode: **Add capture**, **Record** or **New guide** |
 | Top middle | The **mode switch** |
 | Top right | **⋯** (More): Settings and, for screenshots, Zoom and Open file |
-| Bottom | What you can do with the result: copy, save, share or export |
+| Bottom | What you can do with the result: copy, save, share or export, and the folder button (**Open folder**) |
 
 In Arabic and Urdu the layout is mirrored.
 
@@ -57,8 +57,13 @@ The ☰ button holds what you can do with the thing on show. It changes with the
 | Save… | Open project… | New guide, Open guide… |
 | Edit in Paint | Save / Save as… / Save as project… | Save, Save as… |
 | Print… | Rename, Show in File Explorer | Rename, Show in File Explorer |
-| Open screenshots folder | Close project / Discard recording… | Close guide |
+| Open save folder | Open save folder | Open save folder |
+| | Close project / Discard recording… | Close guide |
 | | Recent projects | Recent guides |
+
+**Open save folder** (and the folder button at the bottom) opens where the mode on show saves its files: screenshots (see
+[Screenshots](screenshots.md#drag-out-save-share-print)), recording projects and exports (**Videos\Snipmunk**) or guides
+(**Documents\Snipmunk**), or the folder you chose for them in Settings. A folder that is not there yet is made.
 
 Every File menu ends with **Close Snipmunk**.
 

@@ -2,6 +2,7 @@ import { Button } from "@seconddawn/ui";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AppIcon } from "../components/AppIcons";
 import { MenuItem } from "../components/MenuItem";
+import { OpenFolderButton } from "../components/OpenFolderButton";
 import { Pop } from "../components/Pop";
 import { useT } from "../i18n";
 import { imageUrl, type Capture, type Session } from "../ipc";
@@ -58,13 +59,14 @@ function GuideHeading({ guide }: { guide: GuideApi }) {
 
 /** The bottom bar of an open guide, like the recording's: what can be done with the selected blocks at the start (like the
  * screenshot selection), "Copy as" and Export at the end. */
-function GuideBottomBar({ selection, onExport, onCopy }: { selection: (el: HTMLElement | null) => void; onExport: () => void; onCopy: (k: CopyKind) => void }) {
+function GuideBottomBar({ selection, onExport, onCopy, onOpenFolder }: { selection: (el: HTMLElement | null) => void; onExport: () => void; onCopy: (k: CopyKind) => void; onOpenFolder: () => void }) {
   const { t } = useT();
   const [copy, setCopy] = useState(false);
   return (
     <footer className="bottombar">
       <span className="bottombar__sel" ref={selection} />
       <span className="bottombar__spacer" />
+      <OpenFolderButton onClick={onOpenFolder} />
       <Pop
         open={copy}
         onClose={() => setCopy(false)}
@@ -186,7 +188,7 @@ function GuideHome({ guide, hotkey }: { guide: GuideApi; hotkey: string }) {
 }
 
 /** Documents mode: the home page, or the open guide (its row, tab and editor) with its bottom bar. */
-export function DocumentsMode(props: { guide: GuideApi; settings: Settings; onPatch: (c: Partial<Settings>) => void; session: Session | null; captures: Capture[]; children?: ReactNode }) {
+export function DocumentsMode(props: { guide: GuideApi; settings: Settings; onPatch: (c: Partial<Settings>) => void; session: Session | null; captures: Capture[]; onOpenFolder: () => void; children?: ReactNode }) {
   const { guide, settings } = props;
   useF2(guide);
   useCloseKey(guide);
@@ -242,7 +244,14 @@ export function DocumentsMode(props: { guide: GuideApi; settings: Settings; onPa
         )}
         {props.children}
       </main>
-      {guide.doc && <GuideBottomBar selection={setSelectionSlot} onExport={() => setExporting(true)} onCopy={(k) => void copyAs(k)} />}
+      {guide.doc ? (
+        <GuideBottomBar selection={setSelectionSlot} onExport={() => setExporting(true)} onCopy={(k) => void copyAs(k)} onOpenFolder={props.onOpenFolder} />
+      ) : (
+        <footer className="bottombar">
+          <span className="bottombar__spacer" />
+          <OpenFolderButton onClick={props.onOpenFolder} />
+        </footer>
+      )}
     </>
   );
 }

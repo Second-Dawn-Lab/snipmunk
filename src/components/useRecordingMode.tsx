@@ -367,6 +367,7 @@ export function useRecordingMode(args: {
       saveAs: () => void saveAs(),
       rename: startRename,
       explorer: () => project && void ipc.openFolder(project.path).catch((e) => setError(errorText(e))),
+      folder: () => void ipc.openSaveFolder("recording").catch((e) => setError(errorText(e))),
       close: () => project && closeTab(project.id),
       discard: () => setDiscardAsk(true),
       openRecent: (path) => void openPath(path),

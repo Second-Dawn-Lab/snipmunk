@@ -285,6 +285,12 @@ export async function mockInvoke<T>(cmd: string, args: Record<string, unknown> =
           const { group, index } = findCapture(s, args.captureId as string);
           group.captures[index].thumbRev += 1;
         });
+      // (a browser preview has no folders: the calls are only logged)
+      case "open_save_folder":
+      case "show_in_explorer":
+      case "captures_saved":
+        console.info(cmd, JSON.stringify(args));
+        return undefined;
       default:
         throw { code: "unknown_command", message: cmd };
     }

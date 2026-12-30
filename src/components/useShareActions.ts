@@ -89,6 +89,8 @@ export function useShareActions(d: ShareDeps) {
         setSaving(null);
         const paths = await saveCaptures(session, group, captures, { ...o, dateTimePrefix: t("save.prefix") });
         patch({ saveFormat: o.format, saveNaming: o.naming, saveQuality: o.quality, lastSaveFolder: folder });
+        // So that "Show in folder" selects the file. The files are saved either way.
+        await ipc.capturesSaved(captures.map((c) => c.id), paths).catch(() => undefined);
         deps.current.notify(t("save.done", { count: paths.length }), { folder, first: paths[0] ?? folder });
       }),
     [job, t],
@@ -139,14 +141,5 @@ export function useShareActions(d: ShareDeps) {
     [job],
   );
 
-  const openFolder = useCallback(
-    () =>
-      job(async () => {
-        const folder = deps.current.settings.exportFolder || (await ipc.sessionImagesFolder());
-        await ipc.openFolder(folder);
-      }),
-    [job],
-  );
-
-  return { busy, canShare, saving, setSaving, tooLarge, setTooLarge, copy, save, doSave, paint, share, print, openFile, openFolder };
+  return { busy, canShare, saving, setSaving, tooLarge, setTooLarge, copy, save, doSave, paint, share, print, openFile };
 }

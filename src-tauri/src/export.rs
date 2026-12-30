@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 
 use crate::error::{CmdError, CmdResult};
+use crate::folders::Mode;
 
 /// The kinds of staged files: one folder each.
 const KINDS: [&str; 6] = ["copy", "drag", "paint", "print", "share", "save"];
@@ -579,21 +580,54 @@ pub fn open_file(path: String) -> CmdResult<()> {
     }
 }
 
-/// Show a recording (its video, selected) or an automatically saved screenshot in Explorer. The path is worked out here from the
-/// current state of the library, so it is right after a rename, a move to another group or a new recordings folder.
+/// Show a recording (its video, selected) or a saved screenshot in Explorer; an item without a file (not saved yet, moved or
+/// deleted) opens the save folder of its mode. The path is worked out here from the current state of the library, so it is
+/// right after a rename, a move to another group or a new recordings folder.
 #[tauri::command]
 pub fn show_in_explorer(
     state: tauri::State<'_, crate::commands::AppState>,
     capture_id: String,
 ) -> CmdResult<()> {
-    let path = state.sessions.lock().unwrap().explorer_path(&capture_id);
-    match path {
-        Some(p) => open_folder(p.to_string_lossy().into_owned()),
-        None => Err(CmdError::new(
-            "not_found",
-            "the file or folder is not there any more",
-        )),
-    }
+    let (saved, mode) = {
+        let store = state.sessions.lock().unwrap();
+        let mode = if store.is_video(&capture_id) {
+            Mode::Recording
+        } else {
+            Mode::Screenshots
+        };
+        (store.explorer_path(&capture_id), mode)
+    };
+    let settings = state.settings.lock().unwrap().clone();
+    let path = crate::folders::target(saved, mode, &settings)?;
+    open_folder(path.to_string_lossy().into_owned())
+}
+
+/// "Open folder": the save folder of the mode on show, made first when it is not there yet.
+#[tauri::command]
+pub fn open_save_folder(
+    state: tauri::State<'_, crate::commands::AppState>,
+    mode: Mode,
+) -> CmdResult<()> {
+    let settings = state.settings.lock().unwrap().clone();
+    let dir = crate::folders::target(None, mode, &settings)?;
+    open_folder(dir.to_string_lossy().into_owned())
+}
+
+/// Remember the files the Save dialog made, so "Show in folder" can select them. One file for several captures (a ZIP) is the
+/// file of each.
+#[tauri::command]
+pub fn captures_saved(
+    app: AppHandle,
+    state: tauri::State<'_, crate::commands::AppState>,
+    capture_ids: Vec<String>,
+    paths: Vec<String>,
+) {
+    let session = {
+        let mut store = state.sessions.lock().unwrap();
+        store.set_saved_files(&capture_ids, &paths);
+        store.session().clone()
+    };
+    let _ = tauri::Emitter::emit(&app, "session-changed", &session);
 }
 
 /// The command line argument for Explorer: a folder to open, or `/select,"file"` to show a file in its folder.
@@ -604,17 +638,6 @@ pub fn explorer_arg(path: &Path, select: bool) -> String {
     } else {
         format!("\"{p}\"")
     }
-}
-
-/// The folder of the current session's images (for "Open screenshots folder" when no export folder is set).
-#[tauri::command]
-pub fn session_images_folder(state: tauri::State<'_, crate::commands::AppState>) -> String {
-    let store = state.sessions.lock().unwrap();
-    store
-        .session_dir()
-        .join("images")
-        .to_string_lossy()
-        .into_owned()
 }
 
 /// The user's Pictures folder (the default of the Save dialog).

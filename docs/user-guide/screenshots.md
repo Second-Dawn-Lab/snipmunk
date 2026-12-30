@@ -54,7 +54,7 @@ All captures are in one list on the left. They are saved at once, so they are st
 - **Put the window away:** with nothing selected, `Esc` hides the window in the tray (it does not quit, so the shortcuts keep
   working). A capture or the tray icon brings it back.
 - **Rename:** `F2`, or right-click → Rename.
-- **Right-click a card** for Rename, Duplicate, Copy, Save and Delete.
+- **Right-click a card** for Rename, Duplicate, Copy, Save, Show in folder and Delete.
 - **Delete:** `Delete`, the trash icon on a card, or **Delete all…**. Snipmunk asks first; deleting cannot be undone.
 - **Add pictures you already have:** drag PNG, JPG, WebP, BMP or GIF files onto the list, or use **⋯ → Open file** (`Ctrl+O`).
 
@@ -123,6 +123,12 @@ picture, use **Stack** or **Grid**.
 
 <img src="../media/save-dialog.png" alt="The Save captures dialog with format, file names and folder" width="760" />
 
+- **Show in folder** (right-click a card) selects the file the capture was saved to, by **Save** or automatically. If it
+  was never saved, or the file has been moved or deleted, the save folder opens.
+- **Open folder** (the folder button at the bottom, or **File menu → Open save folder**) opens the folder your screenshots
+  are saved in: the screenshot folder when automatic saving is on; otherwise the export folder or, without one, the folder
+  you saved to last. Before the first save it is **Pictures\Snipmunk**. A portable copy uses its `data` folder instead of
+  Pictures.
 - **Share** opens the Windows share window.
 - **Edit in Paint** opens a copy of the capture in Paint.
 - **Print** (`Ctrl+P`) prints one capture per page.

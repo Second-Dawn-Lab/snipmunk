@@ -10,6 +10,7 @@ mod docexport;
 mod effects;
 mod error;
 mod export;
+mod folders;
 mod freeform;
 mod gallery;
 mod geometry;
@@ -199,7 +200,8 @@ pub fn run() {
             export::pick_project_open,
             export::pick_guide_save,
             export::pick_guide_open,
-            export::session_images_folder,
+            export::open_save_folder,
+            export::captures_saved,
             export::share_supported,
             export::pictures_folder,
             export::export_share,

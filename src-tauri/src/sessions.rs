@@ -1128,7 +1128,27 @@ impl SessionStore {
         Ok(())
     }
 
-    /// Remember the file a screenshot was saved to automatically.
+    /// Is this capture a recording?
+    pub fn is_video(&self, id: &str) -> bool {
+        self.session.find_capture(id).is_some_and(|(g, c)| {
+            self.session.groups[g].captures[c].kind.as_deref() == Some("video")
+        })
+    }
+
+    /// Remember the files the Save dialog made for screenshots: `paths` in the order of `ids`, or one file (a ZIP) for all of
+    /// them. Recordings are left alone (their saved path is their project), as are files that are not there.
+    pub fn set_saved_files(&mut self, ids: &[String], paths: &[String]) {
+        for (i, id) in ids.iter().enumerate() {
+            let Some(path) = paths.get(i).or_else(|| paths.first()) else {
+                return;
+            };
+            if !self.is_video(id) && Path::new(path).is_file() {
+                let _ = self.set_saved_path(id, Path::new(path));
+            }
+        }
+    }
+
+    /// Remember the file a screenshot was saved to (automatically or with Save).
     pub fn set_saved_path(&mut self, id: &str, path: &Path) -> StoreResult<()> {
         let path = path.to_string_lossy().into_owned();
         self.change(|s| {
@@ -2706,6 +2726,38 @@ mod recording_storage_tests {
         assert_eq!(ids, [a.id.as_str(), b.id.as_str()], "oldest first");
         assert!(s.session().find_capture(&rec).is_some(), "recordings stay");
         assert!(!s.session.merge_image_groups(), "nothing left to merge");
+    }
+
+    #[test]
+    fn files_of_the_save_dialog_are_remembered_for_screenshots_only() {
+        let dir = crate::testdir::new();
+        let (mut s, g) = store(dir.path());
+        let (video, _) = recording(&mut s, &g, "Video");
+        let shots = s.create_group_of(Some("Shots".into()), false).unwrap();
+        let mut add = || {
+            s.add_capture(&shots, None, b"png", None, 1, 1, None)
+                .unwrap()
+                .id
+        };
+        let (a, b) = (add(), add());
+        let file = |name: &str| {
+            let p = dir.path().join(name);
+            fs::write(&p, b"x").unwrap();
+            p.to_string_lossy().into_owned()
+        };
+        let (one, two, zip) = (file("one.png"), file("two.png"), file("all.zip"));
+        s.set_saved_files(&[a.clone(), b.clone()], &[one.clone(), two.clone()]);
+        assert_eq!(s.explorer_path(&a).unwrap(), PathBuf::from(&one));
+        assert_eq!(s.explorer_path(&b).unwrap(), PathBuf::from(&two));
+        s.set_saved_files(
+            &[a.clone(), b.clone(), video.clone()],
+            std::slice::from_ref(&zip),
+        );
+        assert_eq!(s.explorer_path(&b).unwrap(), PathBuf::from(&zip));
+        assert!(s.explorer_path(&video).unwrap().ends_with("screen.mp4"));
+        assert!(s.current_unsaved(), "a ZIP does not save a recording");
+        fs::remove_file(&zip).unwrap();
+        assert!(s.explorer_path(&a).is_none());
     }
 
     #[test]

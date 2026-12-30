@@ -2,6 +2,7 @@ import { Select } from "@seconddawn/ui";
 import { useT } from "../i18n";
 import type { CopyMode } from "../settings/defaults";
 import { AppIcon } from "./AppIcons";
+import { OpenFolderButton } from "./OpenFolderButton";
 
 /** "n selected", the copy mode, Save and Copy. With nothing selected Copy reads "Copy all (n)" and copies the whole group. */
 export function BottomBar(props: {
@@ -16,6 +17,7 @@ export function BottomBar(props: {
   onSave: () => void;
   /** The recording mode has Share here (the top bar has none). */
   onShare?: () => void;
+  onOpenFolder: () => void;
   busy: boolean;
 }) {
   const { t } = useT();
@@ -43,6 +45,7 @@ export function BottomBar(props: {
         ]}
       />
       )}
+      <OpenFolderButton onClick={props.onOpenFolder} />
       {props.recording && props.onShare && (
         <button type="button" className="dw-btn" disabled={empty || props.busy} title={t("actions.shareTip")} onClick={props.onShare}>
           <AppIcon name="share" size={16} />
